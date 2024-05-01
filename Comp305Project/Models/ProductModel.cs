@@ -1,0 +1,19 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Comp305Project.Models
+{
+    public class ProductModel
+    {
+        public virtual ProductModel Products { get; set; }
+        [Key]
+        public Int64 ProductId { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public double Price { get; set; }
+        public int Stock { get; set; }
+        public DateTime dateAdded { get; set; }
+        public DateTime dateUpdated { get; set; }
+
+
+    }
+}
