@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 
 namespace Comp305Project.Server
@@ -9,33 +8,17 @@ namespace Comp305Project.Server
         {
             var builder = WebApplication.CreateBuilder(args);
 
-
             builder.Services.AddMvc(config =>
             {
-                // forces all calls to the API to be authenticated
-                var policy = new AuthorizationPolicyBuilder()
-                                 .RequireAuthenticatedUser()
-                                 .Build();
-                config.Filters.Add(new AuthorizeFilter(policy));
+              //  config.Filters.Add(new AuthorizeFilter()); // Remove this line if you don't want any authorization either
             });
-
 
             builder.Services.AddControllersWithViews();
 
-
             var app = builder.Build();
-
-            // Configure the HTTP request pipeline.
-            if (!app.Environment.IsDevelopment())
-            {
-            }
 
             app.UseStaticFiles();
             app.UseRouting();
-
-            // adds the middleware 
-            app.UseAuthentication();
-            app.UseAuthorization();
 
             app.MapControllerRoute(
                 name: "default",

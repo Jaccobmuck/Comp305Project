@@ -7,7 +7,7 @@ namespace Comp305Project.Models
     {
         // Connection Strings 
 
-        private String ConnectionString = @"Server=.\MSI;database=Comp305;uid=Myself;pwd=Password123$;";
+        private String ConnectionString = @"Server=.\MSSWLSERVER03;database=Comp405;uid=Comp;pwd=Password123$;";
         // Computer lab String 
         // @"Server=.\MSSWLSERVER03;database=Comp405;uid=Comp;pwd=Password123$;"
         // Home String
