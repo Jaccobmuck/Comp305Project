@@ -3,14 +3,21 @@
 /* Provide sufficient contrast against white background */
 a {
   color: #0366d6;
+
 }
 
 code {
+
   color: #e01a76;
 }
 
 .btn-primary {
-  color: #fff;
+  color: white;
   background-color: #1b6ec2;
   border-color: #1861ac;
+}
+body {
+  background-color: darkgrey;
+  color: black;
+  text-shadow: 2px 2px 8px white;
 }

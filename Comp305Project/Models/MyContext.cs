@@ -7,7 +7,7 @@ namespace Comp305Project.Models
     {
         // Connection Strings 
 
-        private String ConnectionString = @"Server=.\MSSWLSERVER03;database=Comp405;uid=Comp;pwd=Password123$;";
+        private String ConnectionString = @"Server=.\MSSWLSERVER03;database=Comp305;uid=Comp;pwd=Password1234$;TrustServerCertificate=true;";
         // Computer lab String 
         // @"Server=.\MSSWLSERVER03;database=Comp405;uid=Comp;pwd=Password123$;"
         // Home String
@@ -16,7 +16,7 @@ namespace Comp305Project.Models
         private static ILoggerFactory __oILoggerFactory = null;
 
         // Model sets/Lists
-        public DbSet<ProductModel> Products { get; set; }
+        public DbSet<ProductModel> Product { get; set; }
 
         private ILoggerFactory GetLoggerFactory()
         {
