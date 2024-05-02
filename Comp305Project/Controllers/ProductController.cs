@@ -1,5 +1,6 @@
 ﻿using Comp305Project.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
 namespace Comp305Project.Controllers
@@ -16,7 +17,7 @@ namespace Comp305Project.Controllers
             {
                 using (MyContext db = new MyContext())
                 {
-                    List<ProductModel> products = db.Product.ToList(); // routes to the list of the items within products
+                    List<ProductModel> products = db.products.ToList(); // routes to the list of the items within products
                     return new ObjectResult(products); // returns
                 }
             }
@@ -52,7 +53,7 @@ namespace Comp305Project.Controllers
                     model.dateAdded = DateTime.Now;
                     model.dateUpdated = DateTime.Now;   
                     
-                    db.Product.Add(model);
+                    db.products.Add(model);
                     await db.SaveChangesAsync();
 
                     return new ObjectResult(model);
@@ -64,7 +65,37 @@ namespace Comp305Project.Controllers
                 return BadRequest(e.Message);   // logs the errors and prints them to the console
             }
         }
+        [HttpPut("[action]/{id}")]
+        public async Task<IActionResult> UpdateItems(Int64 id, [FromBody] ProductModel value)
+        {
+            try
+            {
+                using (MyContext db = new MyContext())
+                {
+                    ProductModel Product = await db.products.FirstOrDefaultAsync(x => x.ProductId == id);
+                    if (Product == null)
+                    {
+                        Console.WriteLine("Product not found at id: " + id);
+                        return NotFound(id);
+                    }
+                    Product.Name = value.Name;
+                    Product.Description = value.Description;
+                    Product.Price = value.Price;
+                    Product.Stock = value.Stock;
+                    Product.dateUpdated = DateTime.Now;
 
+                    db.products.Update(Product);
+                    await db.SaveChangesAsync();
+
+                    return new ObjectResult(Product);
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("got exception: " + e.Message + "Stack trace: " + e.StackTrace);
+                return BadRequest(e);
+            }
+        }
 
     }
 }
