@@ -17,7 +17,7 @@ namespace Comp305Project.Controllers
             {
                 using (MyContext db = new MyContext())
                 {
-                    List<ProductModel> products = db.products.ToList(); // routes to the list of the items within products
+                    List<ProductModel> products = db.Product.ToList(); // routes to the list of the items within products
                     return new ObjectResult(products); // returns
                 }
             }
@@ -53,7 +53,7 @@ namespace Comp305Project.Controllers
                     model.dateAdded = DateTime.Now;
                     model.dateUpdated = DateTime.Now;   
                     
-                    db.products.Add(model);
+                    db.Product.Add(model);
                     await db.SaveChangesAsync();
 
                     return new ObjectResult(model);
@@ -65,34 +65,65 @@ namespace Comp305Project.Controllers
                 return BadRequest(e.Message);   // logs the errors and prints them to the console
             }
         }
-        [HttpPut("[action]/{id}")]
-        public async Task<IActionResult> UpdateItems(Int64 id, [FromBody] ProductModel value)
+        [HttpPut("[action]/{id}")] // => [action] maps to "getById" because the method is called GetById()
+        public async Task<IActionResult> updateItems([FromBody] ProductModel value, Int64 id)
         {
             try
             {
+                Console.WriteLine("Updating user id " + id);
+
+                // connect to the database
                 using (MyContext db = new MyContext())
                 {
-                    ProductModel Product = await db.products.FirstOrDefaultAsync(x => x.ProductId == id);
+                    ProductModel Product = await db.Product.FirstOrDefaultAsync(x => x.ProductId == id);
                     if (Product == null)
                     {
-                        Console.WriteLine("Product not found at id: " + id);
-                        return NotFound(id);
+                        Console.WriteLine("Product id " + id + "not found");
+                        return NotFound("Product not found"); // return a 404
                     }
+
+
                     Product.Name = value.Name;
                     Product.Description = value.Description;
                     Product.Price = value.Price;
                     Product.Stock = value.Stock;
-                    Product.dateUpdated = DateTime.Now;
+                    Product.dateUpdated = DateTime.UtcNow;
 
-                    db.products.Update(Product);
+                    db.Product.Update(Product);
                     await db.SaveChangesAsync();
 
                     return new ObjectResult(Product);
                 }
+
             }
-            catch (Exception e)
+            catch (Exception ex)
             {
-                Console.WriteLine("got exception: " + e.Message + "Stack trace: " + e.StackTrace);
+                Console.WriteLine("Put got exception: " + ex.Message + ", Stack = " + ex.StackTrace);
+                return BadRequest(ex.Message);
+            }
+        }
+        // deletes items by their id. 1 at a time, each call only does the specified id 
+        [HttpDelete("[action]/{id}")]
+        public async Task<IActionResult> DeleteItem(Int64 id)
+        {
+            try
+            {
+                using(MyContext db = new MyContext())
+                {
+                    ProductModel Product = await db.Product.FirstOrDefaultAsync(x => x.ProductId == id);
+                    if (Product != null)
+                    {
+                        Console.WriteLine("deleting item with Id: " + Product.ProductId);
+                        db.Product.Remove(Product);
+                        await db.SaveChangesAsync();
+                    }
+                    Console.WriteLine("Product didn't exist or was already Deleted");
+                    return new OkResult();
+                }
+            }
+            catch(Exception e)
+            {
+                Console.WriteLine("Got exception: "+ e.Message + "Stack trace: " + e.StackTrace);
                 return BadRequest(e);
             }
         }

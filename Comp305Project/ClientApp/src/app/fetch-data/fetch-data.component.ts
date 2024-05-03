@@ -21,3 +21,14 @@ interface WeatherForecast {
   temperatureF: number;
   summary: string;
 }
+/*
+        public Int64 ProductId { get; set; }
+        public string? Name { get; set; } 
+        public string? Description { get; set; }
+        public decimal? Price { get; set; }
+        public Int64? Stock { get; set; }
+        public DateTime dateAdded { get; set; }
+        public DateTime dateUpdated { get; set; }
+
+
+ */

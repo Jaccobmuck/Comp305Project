@@ -16,7 +16,7 @@ namespace Comp305Project.Models
         private static ILoggerFactory __oILoggerFactory = null;
 
         // Model sets/Lists
-        public DbSet<ProductModel> products { get; set; }
+        public DbSet<ProductModel> Product { get; set; }
 
         private ILoggerFactory GetLoggerFactory()
         {
