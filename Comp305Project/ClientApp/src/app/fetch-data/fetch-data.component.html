@@ -1,25 +1,48 @@
-<h1 id="tableLabel">Weather forecast</h1>
+<h1 id="tableLabel">Product Table</h1>
 
 <p>This component demonstrates fetching data from the server.</p>
 
-<p *ngIf="!forecasts"><em>Loading...</em></p>
+<p *ngIf="!products"><em>Loading...</em></p>
 
-<table class='table table-bordered' aria-labelledby="tableLabel" *ngIf="forecasts" >
+<table class='table table-bordered' aria-labelledby="tableLabel" *ngIf="products" >
   <thead>
     <tr>
-      <th>Temp. (C)</th>
-      <th>Temp. (F)</th>
-      <th>Summary</th>
-      <th>Date</th>
+      <!--
+      ProductId: number;
+      Name: string;
+      Description: string;
+      Price: number;
+      Stock: number;
+      DateAdded: Date;
+      DateUpdated: Date; -->
+      <th>Product Number</th>
+      <th>Name</th>
+      <th>Description</th>
+      <th>Price</th>
+      <th>Stock</th>
+      <th>DateAdded</th>
+      <th>DateUpdated</th>
+      <th>Edit</th>
+      <th>Delete</th>
     </tr>
   </thead>
-  <tbody>
-    <tr *ngFor="let forecast of forecasts">
+  <tbody style="color:black">
+    <tr *ngFor="let product of products">
 
-      <td>{{ forecast.temperatureC }}</td>
-      <td>{{ forecast.temperatureF }}</td>
-      <td>{{ forecast.summary }}</td>
-      <td>{{ forecast.date }}</td>
+      <td>{{product.productId}}</td>
+      <td>{{product.name}}</td>
+      <td>{{product.description}}</td>
+      <td>{{product.price}}</td>
+      <td>{{product.stock}}</td>
+      <td>{{product.dateAdded}}</td>
+      <td>{{product.dateUpdated}}</td>
+      <td>
+        <button> Edit </button>
+      </td>
+      <td>
+
+      </td>
+
     </tr>
   </tbody>
 </table>
