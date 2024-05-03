@@ -46,10 +46,10 @@ namespace Comp305Project.Controllers
                 {
                     ProductModel model = new ProductModel();
 
-                    model.Name = value.Name;
-                    model.Description = value.Description;
-                    model.Price = value.Price;
-                    model.Stock = value.Stock;
+                    model.name = value.name;
+                    model.description = value.description;
+                    model.price = value.price;
+                    model.stock = value.stock;
                     model.dateAdded = DateTime.Now;
                     model.dateUpdated = DateTime.Now;   
                     
@@ -75,7 +75,7 @@ namespace Comp305Project.Controllers
                 // connect to the database
                 using (MyContext db = new MyContext())
                 {
-                    ProductModel Product = await db.Product.FirstOrDefaultAsync(x => x.ProductId == id);
+                    ProductModel Product = await db.Product.FirstOrDefaultAsync(x => x.productId == id);
                     if (Product == null)
                     {
                         Console.WriteLine("Product id " + id + "not found");
@@ -83,10 +83,10 @@ namespace Comp305Project.Controllers
                     }
 
 
-                    Product.Name = value.Name;
-                    Product.Description = value.Description;
-                    Product.Price = value.Price;
-                    Product.Stock = value.Stock;
+                    Product.name = value.name;
+                    Product.description = value.description;
+                    Product.price = value.price;
+                    Product.stock = value.stock;
                     Product.dateUpdated = DateTime.UtcNow;
 
                     db.Product.Update(Product);
@@ -110,10 +110,10 @@ namespace Comp305Project.Controllers
             {
                 using(MyContext db = new MyContext())
                 {
-                    ProductModel Product = await db.Product.FirstOrDefaultAsync(x => x.ProductId == id);
+                    ProductModel Product = await db.Product.FirstOrDefaultAsync(x => x.productId == id);
                     if (Product != null)
                     {
-                        Console.WriteLine("deleting item with Id: " + Product.ProductId);
+                        Console.WriteLine("deleting item with Id: " + Product.productId);
                         db.Product.Remove(Product);
                         await db.SaveChangesAsync();
                     }
