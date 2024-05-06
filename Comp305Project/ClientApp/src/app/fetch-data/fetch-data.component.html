@@ -2,6 +2,11 @@
 
 <p>This component demonstrates fetching data from the server.</p>
 
+<button type="button" class="btn btn-success">Add Item</button>
+
+<br />
+<br />
+
 <p *ngIf="!products"><em>Loading...</em></p>
 
 <table class='table table-bordered' aria-labelledby="tableLabel" *ngIf="products" >
@@ -37,10 +42,10 @@
       <td>{{product.dateAdded}}</td>
       <td>{{product.dateUpdated}}</td>
       <td>
-        <button> Edit </button>
+        <button type="button" class="btn btn-warning">Warning</button>
       </td>
       <td>
-        <button> Delete </button>
+        <button type="button" class="btn btn-danger">Delete</button>
       </td>
 
     </tr>

@@ -65,7 +65,7 @@ namespace Comp305Project.Controllers
                 return BadRequest(e.Message);   // logs the errors and prints them to the console
             }
         }
-        [HttpPut("[action]/{id}")] // => [action] maps to "getById" because the method is called GetById()
+        [HttpPut("[action]/{id}")] 
         public async Task<IActionResult> updateItems([FromBody] ProductModel value, Int64 id)
         {
             try
