@@ -68,7 +68,7 @@
       <td>{{product.dateAdded}}</td>
       <td>{{product.dateUpdated}}</td>
       <td>
-        <button type="button" class="btn btn-warning">Edit</button>
+        <button type="button" class="btn btn-warning" (click)="updateItem(product.productId)">Edit</button>
       </td>
       <td>
         <button type="button" class="btn btn-danger" (click)="deleteItem(product.productId)">Delete</button>
