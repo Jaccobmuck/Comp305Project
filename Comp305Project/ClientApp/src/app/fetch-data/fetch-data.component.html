@@ -1,10 +1,41 @@
 <h1 id="tableLabel">Product Table</h1>
 
 <p>This component demonstrates fetching data from the server.</p>
+<div class="button-container">
+  <button type="button" class="btn btn-success" (click)="postItem()">Add Item</button>
+  <button type="button" class="btn btn-info" (click)="refreshPage()">Refresh</button>
+</div>
+<br />
 
+<table class='table table-bordered' aria-labelledby="tableLabel">
+  <tr>
+    <th>Name</th>
+    <th>Description</th>
+    <th>Price</th>
+    <th>Stock</th>
+  </tr>
+  <tr>
+    <td>
+
+      <textarea id="nameTextArea" class="full-width full-height"></textarea>
+    </td>
+    <td>
+      <textarea id="descriptionTextArea" class="full-width full-height"></textarea>
+    </td>
+    <td>
+      <textarea id="priceTextArea" class="full-width full-height"></textarea>
+    </td>
+    <td>
+      <textarea id="stockTextArea" class="full-width full-height"></textarea>
+    </td>
+  </tr>
+</table>
+
+<br />
+<br />
 <p *ngIf="!products"><em>Loading...</em></p>
 
-<table class='table table-bordered' aria-labelledby="tableLabel" *ngIf="products" >
+<table class='table table-bordered' aria-labelledby="tableLabel" *ngIf="products">
   <thead>
     <tr>
       <!--
@@ -37,10 +68,10 @@
       <td>{{product.dateAdded}}</td>
       <td>{{product.dateUpdated}}</td>
       <td>
-        <button> Edit </button>
+        <button type="button" class="btn btn-warning">Edit</button>
       </td>
       <td>
-
+        <button type="button" class="btn btn-danger" (click)="deleteItem(product.productId)">Delete</button>
       </td>
 
     </tr>
