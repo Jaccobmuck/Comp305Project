@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Tutorial</title>
+</head>
+<body>
+
+
+  <div class="dropdown">
+    <button class="dropbtn">Tutorial Sections</button>
+    <div class="dropdown-content">
+      <a href="#" onclick="toggleSection('connection-string')">Connection String</a>
+      <a href="#" onclick="toggleSection('models-controllers')">Models/Controllers</a>
+      <a href="#" onclick="toggleSection('fetch-data')">Front-end Data Fetching</a>
+    </div>
+  </div>
+
+  <div id="connection-string" class="section" style="display: none;">
+    <!-- Connection String content here -->
+    This is the Connection String section.
+  </div>
+
+  <div id="models-controllers" class="section" style="display: none;">
+    <!-- Models/Controllers content here -->
+    This is the Models/Controllers section.
+  </div>
+
+  <div id="fetch-data" class="section" style="display: none;">
+    <!-- Front-end Data Fetching content here -->
+    This is the Front-end Data Fetching section.
+  </div>
+</body>
+</html>
+
+
+
+
+
+<!--<h1>Counter</h1>
+
+<p>This is a simple example of an Angular component.</p>
+
+<p aria-live="polite">Current count: <strong>{{ currentCount }}</strong></p>
+
+<button class="btn btn-primary" (click)="incrementCounter()">Increment</button>
+  -->

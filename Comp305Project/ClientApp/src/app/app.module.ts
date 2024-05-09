@@ -7,7 +7,7 @@ import { RouterModule } from '@angular/router';
 import { AppComponent } from './app.component';
 import { NavMenuComponent } from './nav-menu/nav-menu.component';
 import { HomeComponent } from './home/home.component';
-import { CounterComponent } from './counter/counter.component';
+import { TutorialComponent } from './Tutorial/tutorial.component';
 import { FetchDataComponent } from './fetch-data/fetch-data.component';
 
 @NgModule({
@@ -15,7 +15,7 @@ import { FetchDataComponent } from './fetch-data/fetch-data.component';
     AppComponent,
     NavMenuComponent,
     HomeComponent,
-    CounterComponent,
+    TutorialComponent,
     FetchDataComponent
   ],
   imports: [
@@ -24,7 +24,7 @@ import { FetchDataComponent } from './fetch-data/fetch-data.component';
     FormsModule,
     RouterModule.forRoot([
       { path: '', component: HomeComponent, pathMatch: 'full' },
-      { path: 'counter', component: CounterComponent },
+      { path: 'Tutorial', component: TutorialComponent },
       { path: 'fetch-data', component: FetchDataComponent },
     ])
   ],
