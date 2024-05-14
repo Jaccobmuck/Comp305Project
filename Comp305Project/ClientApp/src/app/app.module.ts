@@ -18,6 +18,7 @@ import { FetchDataComponent } from './fetch-data/fetch-data.component';
     TutorialComponent,
     FetchDataComponent
   ],
+  // add imports for the folders
   imports: [
     BrowserModule.withServerTransition({ appId: 'ng-cli-universal' }),
     HttpClientModule,
