@@ -7,15 +7,18 @@ namespace Comp305Project.Models
     {
         // Connection Strings 
 
-        private String ConnectionString = @"Server=.\MSSWLSERVER03;database=Comp305;uid=Comp;pwd=Password1234$;TrustServerCertificate=true;";
+        private String ConnectionString = @"Server=.\MSSQLSERVER3;database=Comp305;uid=Comp;pwd=Password123$;TrustServerCertificate=true;";
         // Computer lab String 
         // @"Server=.\MSSWLSERVER03;database=Comp405;uid=Comp;pwd=Password123$;"
+
+        // @"Server=.\MSSQLSERVER3;database=Comp405;uid=Comp;pwd=Password123$;"
 
         // Logger Declorations
         private static ILoggerFactory __oILoggerFactory = null;
 
         // Model sets/Lists
         public DbSet<ProductModel> Product { get; set; }
+        public DbSet<ProductLocationModel> productLocations { get; set; }
 
         private ILoggerFactory GetLoggerFactory()
         {
@@ -39,7 +42,10 @@ namespace Comp305Project.Models
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             optionsBuilder.UseLoggerFactory(GetLoggerFactory());
-            optionsBuilder.UseSqlServer(ConnectionString);
+            optionsBuilder.UseSqlServer(ConnectionString, options =>
+            {
+                options.EnableRetryOnFailure();
+            });
         }
     }
 }
