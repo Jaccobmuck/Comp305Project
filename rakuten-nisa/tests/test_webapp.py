@@ -77,12 +77,15 @@ class OverviewTest(unittest.TestCase):
             self.assertTrue(webapp.overview(app)["approved"])
 
 
-class HttpTest(unittest.TestCase):
-    """ルーティングとトークンの確認."""
+class ServerMixin:
+    """テストごとに実サーバを1つ立てる下ごしらえ."""
+
+    ACCESS_KEY = ""
 
     def setUp(self):
         self.tmp = TemporaryDirectory()
         self.config = sample_config(self.tmp.name)
+        self.config.access_key = self.ACCESS_KEY
         self.app = webapp.ApprovalState(self.config, TODAY)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), partial(webapp.Handler, self.app))
         self.port = self.server.server_address[1]
@@ -110,7 +113,23 @@ class HttpTest(unittest.TestCase):
             with urllib.request.urlopen(request, timeout=10) as res:
                 return res.status, json.loads(res.read().decode("utf-8"))
         except urllib.error.HTTPError as err:
-            return err.code, json.loads(err.read().decode("utf-8"))
+            body = err.read().decode("utf-8")
+            try:
+                return err.code, json.loads(body)
+            except ValueError:
+                return err.code, {"body": body}
+
+    def status_of(self, path, headers=None):
+        request = urllib.request.Request(self.url(path), headers=headers or {})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as res:
+                return res.status, res
+        except urllib.error.HTTPError as err:
+            return err.code, err
+
+
+class HttpTest(ServerMixin, unittest.TestCase):
+    """合言葉なし(ループバック)での、ルーティングとトークンの確認."""
 
     def test_画面とアセットが返る(self):
         status, body = self.get("/")
@@ -160,6 +179,103 @@ class HttpTest(unittest.TestCase):
         status, payload = self.post("/api/approve", {"X-Approve-Token": self.app.token})
         self.assertEqual(status, 409)
         self.assertFalse(payload["ok"])
+
+
+class ExposureConfigTest(unittest.TestCase):
+    """LAN に開くときの安全確認."""
+
+    def _config(self, host, key=""):
+        with TemporaryDirectory() as tmp:
+            config = sample_config(tmp)
+        config.host = host
+        config.access_key = key
+        return config
+
+    def test_ループバックなら合言葉は要らない(self):
+        for host in ("127.0.0.1", "localhost", "::1"):
+            self._config(host).validate_server_exposure()
+
+    def test_外から届く設定で合言葉が無ければ拒否する(self):
+        for host in ("0.0.0.0", "192.168.1.10"):
+            with self.assertRaises(config_mod.ConfigError) as ctx:
+                self._config(host).validate_server_exposure()
+            self.assertIn("access_key", str(ctx.exception))
+
+    def test_短すぎる合言葉は拒否する(self):
+        with self.assertRaises(config_mod.ConfigError):
+            self._config("0.0.0.0", "short").validate_server_exposure()
+
+    def test_十分な長さがあれば通す(self):
+        self._config("0.0.0.0", "x" * 12).validate_server_exposure()
+
+    def test_serveも起動前に確かめる(self):
+        with self.assertRaises(config_mod.ConfigError):
+            webapp.serve(self._config("0.0.0.0"), today=TODAY)
+
+
+class AccessKeyTest(ServerMixin, unittest.TestCase):
+    """合言葉つきで立てたときの入口."""
+
+    KEY = "test-access-key-abcdef"
+    ACCESS_KEY = KEY
+
+    def _status(self, path, headers=None):
+        return self.status_of(path, headers)
+
+    def test_合言葉が無ければ入口で止まる(self):
+        for path in ("/", "/app.js", "/api/overview", "/api/report.md"):
+            status, res = self._status(path)
+            self.assertEqual(status, 401, path)
+            self.assertIn("合言葉", res.read().decode("utf-8"))
+
+    def test_承認も止まる(self):
+        status, payload = self.post("/api/approve", {"X-Approve-Token": self.app.token})
+        self.assertEqual(status, 401)
+        self.assertFalse(load_state(self.config.state_file).history)
+
+    def test_間違った合言葉は通さない(self):
+        status, _ = self._status(f"/?key={self.KEY}x")
+        self.assertEqual(status, 401)
+        status, _ = self._status("/", {"X-Access-Key": "not-the-right-key"})
+        self.assertEqual(status, 401)
+
+    def test_クエリで渡すと通りクッキーが返る(self):
+        status, res = self._status(f"/?key={self.KEY}")
+        self.assertEqual(status, 200)
+        cookie = res.headers.get("Set-Cookie", "")
+        self.assertIn(f"{webapp.COOKIE_NAME}={self.KEY}", cookie)
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("SameSite=Lax", cookie)
+
+    def test_クッキーでも通る(self):
+        status, _ = self._status(
+            "/api/overview", {"Cookie": f"{webapp.COOKIE_NAME}={self.KEY}"}
+        )
+        self.assertEqual(status, 200)
+
+    def test_ヘッダでも通る(self):
+        status, _ = self._status("/api/overview", {"X-Access-Key": self.KEY})
+        self.assertEqual(status, 200)
+
+    def test_合言葉つきなら承認できる(self):
+        status, payload = self.post(
+            "/api/approve",
+            {"X-Approve-Token": self.app.token, "X-Access-Key": self.KEY},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+
+    def test_入力画面の見た目のためCSSだけは通す(self):
+        status, _ = self._status("/style.css")
+        self.assertEqual(status, 200)
+
+
+class LanAddressTest(unittest.TestCase):
+    def test_スマホから叩けるURLを出す(self):
+        urls = webapp.lan_addresses(8765)
+        for url in urls:
+            self.assertTrue(url.startswith("http://"))
+            self.assertTrue(url.endswith(":8765/"))
 
 
 if __name__ == "__main__":

@@ -86,9 +86,22 @@ funds:
 # --- 承認ダッシュボード ---
 server:
   # 既定では 127.0.0.1(このマシンからのみ)で待ち受ける。
-  # お金に関わる画面なので、外部に開く場合は自分でリバースプロキシと認証を用意すること。
   host: 127.0.0.1
   port: 8765
+
+  # スマホなど同じネットワークの端末から開きたい場合は host を 0.0.0.0 にする。
+  # ただし画面が見えた時点で承認できてしまうので、そのときは合言葉が必須。
+  # 設定していないと起動を断る。
+  #
+  #   host: 0.0.0.0
+  #   access_key: ${NISA_ACCESS_KEY}
+  #
+  # 合言葉の作り方:
+  #   python3 -c "import secrets; print(secrets.token_urlsafe(24))"
+  #
+  # コマンドで一時的に開くこともできる:
+  #   python3 -m rakuten_nisa --config config.yaml serve --lan --access-key "$NISA_ACCESS_KEY"
+  access_key: ${NISA_ACCESS_KEY}
 
 links:
   # 承認画面から開く楽天のページ。深いURLは変わることがあるので、

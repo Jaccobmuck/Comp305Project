@@ -105,10 +105,14 @@ def cmd_notify(args) -> int:
 def cmd_serve(args) -> int:
     """承認ダッシュボードを立ち上げる."""
     config = config_mod.load(args.config)
+    if args.lan:
+        config.host = "0.0.0.0"
     if args.host:
         config.host = args.host
     if args.port:
         config.port = args.port
+    if args.access_key:
+        config.access_key = args.access_key
     webapp.serve(config, today=args.on)
     return 0
 
@@ -183,6 +187,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve = sub.add_parser("serve", help="承認ダッシュボードを立ち上げる")
     p_serve.add_argument("--host", default=None, help="待ち受けアドレス(既定 127.0.0.1)")
     p_serve.add_argument("--port", type=int, default=None, help="待ち受けポート(既定 8765)")
+    p_serve.add_argument(
+        "--lan",
+        action="store_true",
+        help="同じネットワークのスマホなどからも開けるようにする(合言葉が必須)",
+    )
+    p_serve.add_argument(
+        "--access-key",
+        default=None,
+        help="LANに開くときの合言葉。設定ファイルの server.access_key より優先する",
+    )
     p_serve.set_defaults(func=cmd_serve)
 
     p_rank = sub.add_parser("rank", help="ランキングだけを見る")

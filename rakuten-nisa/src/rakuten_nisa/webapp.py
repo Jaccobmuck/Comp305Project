@@ -18,15 +18,18 @@ from __future__ import annotations
 import json
 import math
 import secrets
+import socket
 import threading
 from datetime import date
 from functools import partial
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from . import nisa, planner, rationale, report
 from . import state as state_mod
-from .config import FUNDING_METHODS, Config
+from .config import FUNDING_METHODS, Config, is_exposed
 from .models import MonthlyPlan
 
 WEB_DIR = Path(__file__).parent / "web"
@@ -52,6 +55,7 @@ class ApprovalState:
         self.config = config
         self.today = today
         self.token = secrets.token_urlsafe(24)
+        self.access_key = config.access_key
         self._lock = threading.Lock()
         self._plan: MonthlyPlan | None = None
 
@@ -226,6 +230,43 @@ def navs(app: ApprovalState) -> dict:
     return {"funds": out}
 
 
+COOKIE_NAME = "rn_access"
+
+UNLOCK_PAGE = """<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合言葉の入力</title>
+<link rel="stylesheet" href="/style.css"></head>
+<body><div class="wrap" style="max-width:420px;padding-top:48px">
+<div class="panel">
+<p class="headline">合言葉を入力</p>
+<p class="sub">このダッシュボードは合言葉で保護されている。</p>
+<form method="get" action="/">
+<input name="key" type="password" autocomplete="current-password" autofocus
+ style="width:100%;padding:12px;font:inherit;border-radius:9px;
+ border:1px solid var(--border);background:var(--bg);color:var(--text)">
+<div class="actions"><button class="primary" type="submit"
+ style="width:100%">開く</button></div>
+</form>
+</div></div></body></html>
+"""
+
+
+def lan_addresses(port: int) -> list[str]:
+    """スマホから叩けるURLの候補。外に出るパケットは送らずに調べる."""
+    urls = []
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # 実際には通信しないが、この宛先へ出ていく経路の自分側アドレスが分かる。
+        sock.connect(("192.0.2.1", 9))
+        urls.append(f"http://{sock.getsockname()[0]}:{port}/")
+    except OSError:
+        pass
+    finally:
+        sock.close()
+    return urls
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "rakuten-nisa"
 
@@ -239,6 +280,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, status: int, body: bytes, content_type: str) -> None:
         self.send_response(status)
+        self._maybe_set_cookie()
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -249,7 +291,57 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self._send(status, body, "application/json; charset=utf-8")
 
+    def _submitted_key(self) -> str | None:
+        """クエリ・クッキー・ヘッダのいずれかから合言葉を取り出す."""
+        query = parse_qs(urlparse(self.path).query)
+        if query.get("key"):
+            return query["key"][0]
+        header = self.headers.get("X-Access-Key")
+        if header:
+            return header
+        cookie = SimpleCookie(self.headers.get("Cookie", ""))
+        if COOKIE_NAME in cookie:
+            return cookie[COOKIE_NAME].value
+        return None
+
+    def _authorized(self) -> bool:
+        if not self.app.access_key:
+            return True
+        submitted = self._submitted_key()
+        if submitted is None:
+            return False
+        # 文字列比較の時間差から合言葉を推測されないようにする。
+        return secrets.compare_digest(submitted, self.app.access_key)
+
+    def _gate(self) -> bool:
+        """通してよければ True。駄目なら応答まで済ませて False を返す."""
+        if self._authorized():
+            return True
+        # スタイルシートだけは鍵なしで返す(入力画面の見た目のため)。
+        if self.path.split("?", 1)[0] == "/style.css":
+            return True
+        self.send_response(401)
+        body = UNLOCK_PAGE.encode("utf-8")
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return False
+
+    def _maybe_set_cookie(self) -> None:
+        """クエリで合言葉が来たら、以降はクッキーで通す."""
+        if not self.app.access_key:
+            return
+        query = parse_qs(urlparse(self.path).query)
+        if query.get("key"):
+            self.send_header(
+                "Set-Cookie",
+                f"{COOKIE_NAME}={self.app.access_key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000",
+            )
+
     def do_GET(self) -> None:  # noqa: N802 (http.server の規約)
+        if not self._gate():
+            return
         path = self.path.split("?", 1)[0]
 
         if path == "/favicon.ico":
@@ -281,6 +373,8 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
+        if not self._gate():
+            return
         path = self.path.split("?", 1)[0]
         if path != "/api/approve":
             return self._json(404, {"error": "not found"})
@@ -293,11 +387,16 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(config: Config, today: date | None = None) -> None:
+    config.validate_server_exposure()
     app = ApprovalState(config, today)
     handler = partial(Handler, app)
     with ThreadingHTTPServer((config.host, config.port), handler) as httpd:
-        url = f"http://{config.host}:{config.port}/"
-        print(f"承認ダッシュボード: {url}")
+        print(f"承認ダッシュボード: http://{config.host}:{config.port}/")
+        if is_exposed(config.host):
+            suffix = f"?key={config.access_key}" if config.access_key else ""
+            for url in lan_addresses(config.port):
+                print(f"スマホからはこちら: {url}{suffix}")
+            print("(同じWi-Fiに繋いだ状態で開くこと。合言葉は一度入れればクッキーで保持される)")
         print("停止するには Ctrl-C")
         try:
             httpd.serve_forever()

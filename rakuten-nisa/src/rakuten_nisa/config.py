@@ -67,6 +67,30 @@ class Config:
 
     host: str = "127.0.0.1"
     port: int = 8765
+    access_key: str = ""
+    """LAN に開くときの合言葉。127.0.0.1 以外で待ち受けるなら必須。"""
+
+    def validate_server_exposure(self) -> None:
+        """LAN に開くなら合言葉を必須にする.
+
+        承認は年間枠を消費する操作で、画面にはトークンが埋め込まれている。
+        つまり画面が見えた時点で承認できてしまうので、同じネットワークに
+        いる誰かに素で見せるわけにはいかない。
+        """
+        if not is_exposed(self.host):
+            return
+        if not self.access_key:
+            raise ConfigError(
+                f"server.host が {self.host} で、このマシンの外からも届く設定になっている。"
+                "その場合は server.access_key を設定すること"
+                "(環境変数から渡すのが望ましい)。"
+            )
+        if len(self.access_key) < MIN_ACCESS_KEY_LENGTH:
+            raise ConfigError(
+                f"server.access_key が短すぎる({len(self.access_key)}文字)。"
+                f"{MIN_ACCESS_KEY_LENGTH}文字以上にすること。"
+                "例: python3 -c \"import secrets; print(secrets.token_urlsafe(24))\""
+            )
 
     def validate(self) -> None:
         if not self.funds:
@@ -80,6 +104,7 @@ class Config:
             raise ConfigError("budget.monthly_amount は正の数であること。")
         if not 1 <= self.port <= 65535:
             raise ConfigError(f"server.port が範囲外: {self.port}")
+        self.validate_server_exposure()
         codes = [f.get("code") for f in self.funds]
         if len(set(codes)) != len(codes):
             raise ConfigError(f"funds の code が重複している: {codes}")
@@ -87,6 +112,16 @@ class Config:
             for required in ("code", "source"):
                 if required not in fund:
                     raise ConfigError(f"funds の各要素には {required} が必要: {fund}")
+
+
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", ""}
+
+MIN_ACCESS_KEY_LENGTH = 12
+
+
+def is_exposed(host: str) -> bool:
+    """このマシンの外から届くアドレスで待ち受けるかどうか."""
+    return host not in LOOPBACK_HOSTS
 
 
 def load(path: str | Path) -> Config:
@@ -131,6 +166,7 @@ def load(path: str | Path) -> Config:
         bank_url=links.get("bank_url", "https://www.rakuten-bank.co.jp/"),
         host=server.get("host", "127.0.0.1"),
         port=int(server.get("port", 8765)),
+        access_key=str(server.get("access_key", "") or ""),
     )
     config.validate()
     return config

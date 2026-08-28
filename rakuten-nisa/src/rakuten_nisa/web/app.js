@@ -183,6 +183,12 @@ function legend(entries) {
 	));
 }
 
+function scrollBox(table) {
+	// 表は狭い画面で必ずはみ出す。ページ全体を横に流すのではなく、
+	// 表だけがスクロールするようにする。
+	return el("div", { class: "table-scroll" }, [table]);
+}
+
 function chartCard(title, hint, svg, legendEntries) {
 	const box = el("div", { class: "panel" }, [
 		el("p", { class: "chart-title", text: title }),
@@ -351,34 +357,39 @@ function renderRanking(data) {
 		return;
 	}
 
-	const head = ["#", "ファンド", "スコア", "1か月", "3か月", "6か月", "12か月",
-		"年率", "ボラ", "最大下落", "シャープ", "信託報酬"];
+	// hide は狭い画面で隠す列。順位の判断は 12か月・ボラ・最大下落 で足りる。
+	const head = [
+		{ label: "#" }, { label: "ファンド" }, { label: "スコア" },
+		{ label: "1か月", hide: "hide-sm" }, { label: "3か月", hide: "hide-sm" },
+		{ label: "6か月", hide: "hide-xs" }, { label: "12か月" },
+		{ label: "年率", hide: "hide-sm" }, { label: "ボラ" },
+		{ label: "最大下落", hide: "hide-xs" }, { label: "シャープ", hide: "hide-sm" },
+		{ label: "信託報酬", hide: "hide-sm" },
+	];
+	const cls = (i) => [i >= 2 ? "num" : "", head[i].hide || ""].filter(Boolean).join(" ");
 	const table = el("table", {}, [
 		el("thead", {}, [el("tr", {}, head.map((h, i) =>
-			el("th", { class: i >= 2 ? "num" : "", text: h })))]),
+			el("th", { class: cls(i), text: h.label })))]),
 	]);
 	const body = el("tbody");
 	data.ranking.forEach((r, i) => {
 		const m = r.metrics;
-		const cells = [
-			el("td", { class: "num", text: String(i + 1) }),
-			el("td", { text: r.name }),
-			el("td", { class: `num ${r.score >= 0 ? "pos" : "neg"}`,
-				text: `${r.score >= 0 ? "+" : ""}${r.score.toFixed(3)}` }),
-			el("td", { class: "num", text: pct(m.return_1m) }),
-			el("td", { class: "num", text: pct(m.return_3m) }),
-			el("td", { class: "num", text: pct(m.return_6m) }),
-			el("td", { class: "num", text: pct(m.return_12m) }),
-			el("td", { class: "num", text: pct(m.cagr) }),
-			el("td", { class: "num", text: pct(m.volatility) }),
-			el("td", { class: "num", text: pct(m.max_drawdown) }),
-			el("td", { class: "num", text: num(m.sharpe) }),
-			el("td", { class: "num", text: pct(m.expense_ratio, 3) }),
+		const values = [
+			String(i + 1),
+			r.name,
+			`${r.score >= 0 ? "+" : ""}${r.score.toFixed(3)}`,
+			pct(m.return_1m), pct(m.return_3m), pct(m.return_6m), pct(m.return_12m),
+			pct(m.cagr), pct(m.volatility), pct(m.max_drawdown),
+			num(m.sharpe), pct(m.expense_ratio, 3),
 		];
+		const cells = values.map((value, col) => {
+			const extra = col === 2 ? (r.score >= 0 ? " pos" : " neg") : "";
+			return el("td", { class: cls(col) + extra, text: value });
+		});
 		body.append(el("tr", { class: i === 0 ? "top" : "" }, cells));
 	});
 	table.append(body);
-	root.append(table);
+	root.append(scrollBox(table));
 
 	if (data.excluded.length) {
 		root.append(el("div", { class: "note" }, [
@@ -439,7 +450,7 @@ function renderHistory(data) {
 		]));
 	});
 	table.append(body);
-	root.append(table);
+	root.append(scrollBox(table));
 }
 
 /* ---------- 通信 ---------- */
