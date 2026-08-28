@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rakuten-nisa"
+version = "0.1.0"
+description = "楽天証券つみたてNISAの月次積立プランを、公開されている基準価額から機械的に作る"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6.0", "requests>=2.31"]
+
+[project.scripts]
+rakuten-nisa = "rakuten_nisa.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

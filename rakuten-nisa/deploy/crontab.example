@@ -1,0 +1,7 @@
+# 手元のマシンやサーバで動かす場合の cron 設定例。
+# 毎月1日 09:00 に実行し、ログを残す。
+#
+#   crontab -e で以下を貼る(パスは自分の環境に合わせる)
+#
+# NISA_WEBHOOK_URL=https://hooks.slack.com/services/xxx/yyy/zzz
+# 0 9 1 * * cd /path/to/rakuten-nisa && /usr/bin/env PYTHONPATH=src python3 -m rakuten_nisa --config config.yaml apply --notify >> /path/to/rakuten-nisa/cron.log 2>&1

@@ -1,0 +1,82 @@
+# 楽天証券つみたてNISA 月次プランの設定
+#
+# ${ENV_NAME} と書いた箇所は実行時に環境変数へ置き換わる。
+# Webhook URL のような秘密はここに直接書かず、環境変数から渡すこと。
+
+budget:
+  # 毎月の積立総額(円)。つみたて投資枠の上限は年120万円 = 月10万円。
+  monthly_amount: 100000
+
+funding:
+  # 楽天銀行 -> 楽天証券 の資金移動をどうするか。
+  #   money_bridge : マネーブリッジの自動入出金(スイープ)。買付時に不足分が自動入金される。
+  #   rakuten_cash : 楽天キャッシュ決済(楽天銀行 -> 楽天キャッシュへ自動チャージ)。月5万円まで。
+  #   rakuten_card : 楽天カードクレジット決済。証券口座への入金は不要。月10万円まで。
+  #   manual       : 自分で入金する。入金必要額をレポートに出す。
+  method: money_bridge
+  # すでに証券口座にある残高(円)。入金必要額から差し引く。
+  securities_balance: 0
+
+scoring:
+  # 無リスク金利(年率、小数)。シャープレシオの計算に使う。
+  risk_free_rate: 0.005
+  # この月数ぶんの運用実績が無いファンドは評価しない。
+  min_history_months: 12
+  windows: [1, 3, 6, 12, 36]
+  # 指標ごとの重み。候補の中でzスコア化してから掛け合わせる。
+  # リターンだけで決めたいなら {return_12m: 1.0} だけ書けばよい。
+  weights:
+    return_12m: 0.40
+    return_6m: 0.20
+    return_3m: 0.10
+    sharpe: 0.30
+    volatility: -0.15     # 値動きが荒いほど減点
+    max_drawdown: 0.15    # 下落が浅いほど加点(値は負で入る)
+    expense_ratio: -0.10  # 信託報酬が高いほど減点
+
+allocation:
+  # top1 / equal_topn / score_weighted
+  strategy: top1
+  top_n: 3
+  # 1本あたりの上限比率(equal_topn, score_weighted で有効)
+  max_weight: 1.0
+  # 現在の積立先を降ろすのに必要なスコア差。0 だと毎月1位に追随する。
+  # 0.2〜0.4 程度にしておくと、僅差の順位入れ替えでは動かなくなる。
+  min_score_improvement: 0.25
+  # 年間の乗り換え回数の上限。null で無制限。
+  max_switches_per_year: 4
+
+state_file: state.json
+
+report:
+  output_dir: reports
+
+notify:
+  # Slack互換のIncoming Webhook。空なら通知しない。
+  webhook_url: ${NISA_WEBHOOK_URL}
+
+funds:
+  # --- 手元のCSVから読む場合 ---
+  - code: emaxis-slim-sp500
+    name: eMAXIS Slim 米国株式(S&P500)
+    source: csv
+    path: data/sample/emaxis-slim-sp500.csv
+    date_column: 基準日
+    nav_column: 基準価額
+    quota: tsumitate
+    expense_ratio: 0.0009372   # 年率(税込)を小数で。0.09372% -> 0.0009372
+
+  # --- 公開されている基準価額CSVをHTTPで取る場合 ---
+  # 運用会社が誰でもダウンロードできる形で出しているCSVのURLを指定する。
+  # 証券会社にログインして取ってくるようなことはしない。
+  # - code: example-fund
+  #   name: 例) 運用会社が公開している基準価額CSV
+  #   source: http_csv
+  #   url: https://example.co.jp/fund/nav.csv
+  #   encoding: shift_jis      # 日本の運用会社は shift_jis がまだ多い
+  #   date_column: 0           # ヘッダ名でも列番号でも指定できる
+  #   nav_column: 1
+  #   skip_rows: 0             # 表の前に注記行があるときはその行数
+  #   cache: true              # 取得失敗時は前回取得分で判断を続ける
+  #   quota: tsumitate
+  #   expense_ratio: 0.001

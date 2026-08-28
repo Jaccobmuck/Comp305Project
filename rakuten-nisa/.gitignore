@@ -1,0 +1,11 @@
+# 実行して増えるもの
+state.json
+.sample-state.json
+reports/*.md
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
