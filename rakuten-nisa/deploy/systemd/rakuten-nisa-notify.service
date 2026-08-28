@@ -1,0 +1,12 @@
+# 資料を作って通知するだけ。確定はダッシュボードの承認ボタンで人が行う。
+
+[Unit]
+Description=つみたてNISA 月次プランの通知
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/rakuten-nisa
+Environment=PYTHONPATH=src
+# Webhook URL は systemd の環境ファイルに置き、リポジトリには入れない。
+EnvironmentFile=%h/.config/rakuten-nisa.env
+ExecStart=/usr/bin/python3 -m rakuten_nisa --config config.yaml notify

@@ -54,6 +54,8 @@ report:
 notify:
   # Slack互換のIncoming Webhook。空なら通知しない。
   webhook_url: ${NISA_WEBHOOK_URL}
+  # 通知に載せる承認ダッシュボードのURL。押せばその場で資料を読んで承認できる。
+  dashboard_url: http://127.0.0.1:8765/
 
 funds:
   # --- 手元のCSVから読む場合 ---
@@ -80,3 +82,16 @@ funds:
   #   cache: true              # 取得失敗時は前回取得分で判断を続ける
   #   quota: tsumitate
   #   expense_ratio: 0.001
+
+# --- 承認ダッシュボード ---
+server:
+  # 既定では 127.0.0.1(このマシンからのみ)で待ち受ける。
+  # お金に関わる画面なので、外部に開く場合は自分でリバースプロキシと認証を用意すること。
+  host: 127.0.0.1
+  port: 8765
+
+links:
+  # 承認画面から開く楽天のページ。深いURLは変わることがあるので、
+  # 自分がいつも使うブックマークのURLに差し替えてよい。
+  securities_url: https://www.rakuten-sec.co.jp/
+  bank_url: https://www.rakuten-bank.co.jp/

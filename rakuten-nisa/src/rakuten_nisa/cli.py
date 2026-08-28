@@ -13,7 +13,7 @@ import sys
 from datetime import date, datetime
 
 from . import config as config_mod
-from . import notify, planner, report
+from . import notify, planner, report, webapp
 from . import state as state_mod
 
 
@@ -43,7 +43,7 @@ def cmd_plan(args) -> int:
             print(f"\nレポート: {path}")
 
     if args.notify and config.webhook_url:
-        notify.post_webhook(config.webhook_url, plan, report.to_console(config, plan))
+        notify.post_webhook(config.webhook_url, plan, config.dashboard_url)
 
     return 0 if plan.allocations else 1
 
@@ -77,7 +77,39 @@ def cmd_apply(args) -> int:
     print(f"\nstate を更新した: {config.state_file}")
 
     if args.notify and config.webhook_url:
-        notify.post_webhook(config.webhook_url, plan, report.to_console(config, plan))
+        notify.post_webhook(config.webhook_url, plan, config.dashboard_url)
+    return 0
+
+
+def cmd_notify(args) -> int:
+    """資料を作って通知するだけ。確定はダッシュボードの承認ボタンで行う。
+
+    定時実行(cron / GitHub Actions)から呼ぶのはこのコマンド。
+    """
+    config, plan = _build(args)
+    markdown = report.to_markdown(config, plan)
+    path = notify.write_report(config.report_dir, plan, markdown)
+    print(f"レポート: {path}")
+
+    if not config.webhook_url:
+        print("notify.webhook_url が空。通知は送らず、レポートの保存だけ行った。")
+        print()
+        print(notify.build_message(plan, config.dashboard_url))
+        return 0
+
+    sent = notify.post_webhook(config.webhook_url, plan, config.dashboard_url)
+    print("通知を送った。" if sent else "通知に失敗した。")
+    return 0 if sent else 1
+
+
+def cmd_serve(args) -> int:
+    """承認ダッシュボードを立ち上げる."""
+    config = config_mod.load(args.config)
+    if args.host:
+        config.host = args.host
+    if args.port:
+        config.port = args.port
+    webapp.serve(config, today=args.on)
     return 0
 
 
@@ -142,6 +174,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_apply.add_argument("--notify", action="store_true", help="Webhookにも送る")
     p_apply.add_argument("--force", action="store_true", help="同月に再実行する")
     p_apply.set_defaults(func=cmd_apply)
+
+    p_notify = sub.add_parser(
+        "notify", help="資料を作って通知する(定時実行用。stateは更新しない)"
+    )
+    p_notify.set_defaults(func=cmd_notify)
+
+    p_serve = sub.add_parser("serve", help="承認ダッシュボードを立ち上げる")
+    p_serve.add_argument("--host", default=None, help="待ち受けアドレス(既定 127.0.0.1)")
+    p_serve.add_argument("--port", type=int, default=None, help="待ち受けポート(既定 8765)")
+    p_serve.set_defaults(func=cmd_serve)
 
     p_rank = sub.add_parser("rank", help="ランキングだけを見る")
     p_rank.set_defaults(func=cmd_rank)

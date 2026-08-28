@@ -7,7 +7,7 @@ JSON 1ファイルで持つ。DBを立てるほどの情報量ではないし、
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import date
 from pathlib import Path
 
@@ -21,6 +21,22 @@ class SwitchRecord:
 
 
 @dataclass
+class HistoryEntry:
+    """確定した1か月分の記録。グラフはすべてこの積み重ねから描く."""
+
+    on: str
+    month: str
+    total: int
+    funding: int
+    changed: bool
+    allocations: dict[str, int] = field(default_factory=dict)
+    scores: dict[str, float] = field(default_factory=dict)
+    names: dict[str, str] = field(default_factory=dict)
+    quota_used: dict[str, int] = field(default_factory=dict)
+    """この月を確定した後の、年間使用枠の累計。"""
+
+
+@dataclass
 class State:
     year: int = 0
     used_by_quota: dict[str, int] = field(default_factory=dict)
@@ -30,6 +46,7 @@ class State:
     """ファンドコード -> 現在設定している月額(円)。"""
 
     switches: list[SwitchRecord] = field(default_factory=list)
+    history: list[HistoryEntry] = field(default_factory=list)
     last_run: str | None = None
 
     def used(self, quota: str) -> int:
@@ -37,6 +54,12 @@ class State:
 
     def switches_in_year(self, year: int) -> int:
         return sum(1 for s in self.switches if s.on.startswith(str(year)))
+
+    def find_month(self, month: str) -> HistoryEntry | None:
+        for entry in self.history:
+            if entry.month == month:
+                return entry
+        return None
 
     def roll_over(self, today: date) -> None:
         """年が変わっていたら年間使用枠をリセットする."""
@@ -51,7 +74,11 @@ def load(path: str | Path) -> State:
         return State()
     raw = json.loads(p.read_text(encoding="utf-8"))
     switches = [SwitchRecord(**s) for s in raw.pop("switches", [])]
-    return State(switches=switches, **raw)
+    history = [HistoryEntry(**h) for h in raw.pop("history", [])]
+    # 将来フィールドが増えた state を古いコードで読んでも落ちないようにする。
+    known = {f.name for f in fields(State)}
+    rest = {k: v for k, v in raw.items() if k in known}
+    return State(switches=switches, history=history, **rest)
 
 
 def save(path: str | Path, state: State) -> None:

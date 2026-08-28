@@ -1,0 +1,10 @@
+[Unit]
+Description=毎月1日にプランを通知する
+
+[Timer]
+# 毎月1日 9:00。マシンが寝ていて逃した場合は起動後に実行する。
+OnCalendar=*-*-01 09:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import rationale as rationale_mod
 from .config import FUNDING_METHODS, Config
 from .models import MonthlyPlan
 
@@ -12,7 +13,7 @@ def _pct(value: float | None, digits: int = 2) -> str:
     return f"{value * 100:.{digits}f}%"
 
 
-def _funding_steps(config: Config, plan: MonthlyPlan) -> list[str]:
+def funding_steps(config: Config, plan: MonthlyPlan) -> list[str]:
     """入金方法ごとの、人がやる作業."""
     method = config.funding_method
     if method == "rakuten_card":
@@ -67,6 +68,23 @@ def to_markdown(config: Config, plan: MonthlyPlan) -> str:
         lines.append("配分できるファンドが無かった。下の除外理由を確認すること。")
     lines.append("")
 
+    brief = rationale_mod.build(plan)
+    lines.append("## なぜこの配分なのか")
+    lines.append("")
+    lines.append(brief.headline)
+    lines.append("")
+    for pick in brief.picks:
+        lines.append(f"### {pick.name} — {pick.amount:,}円")
+        lines.append("")
+        for reason in pick.reasons:
+            lines.append(f"- {reason}")
+        for caution in pick.cautions:
+            lines.append(f"- ⚠️ {caution}")
+        lines.append("")
+    if brief.runner_up:
+        lines.append(brief.runner_up)
+        lines.append("")
+
     lines.append("## 入金")
     lines.append("")
     lines.append(f"方法: **{FUNDING_METHODS[config.funding_method]}**")
@@ -79,15 +97,15 @@ def to_markdown(config: Config, plan: MonthlyPlan) -> str:
             f"{config.securities_balance:,}円)"
         )
     lines.append("")
-    for step in _funding_steps(config, plan):
+    for step in funding_steps(config, plan):
         lines.append(f"- {step}")
     lines.append("")
 
-    if plan.notes:
+    if brief.cautions:
         lines.append("## 注意")
         lines.append("")
-        for note in plan.notes:
-            lines.append(f"- {note}")
+        for caution in brief.cautions:
+            lines.append(f"- {caution}")
         lines.append("")
 
     lines.append("## ランキング")

@@ -1,0 +1,23 @@
+# 承認ダッシュボードを常駐させる。
+#
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/systemd/*.service deploy/systemd/*.timer ~/.config/systemd/user/
+#   (WorkingDirectory と webhook のパスを自分の環境に直す)
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now rakuten-nisa-dashboard.service
+#   systemctl --user enable --now rakuten-nisa-notify.timer
+
+[Unit]
+Description=つみたてNISA 承認ダッシュボード
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/rakuten-nisa
+Environment=PYTHONPATH=src
+ExecStart=/usr/bin/python3 -m rakuten_nisa --config config.yaml serve
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>つみたてNISA 承認ダッシュボード</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-approve-token="{{APPROVE_TOKEN}}">
+
+<header>
+	<div class="wrap">
+		<h1>つみたてNISA 承認ダッシュボード</h1>
+		<span class="month" id="month">—</span>
+		<span class="badge pending" id="status">読み込み中</span>
+		<span class="spacer"></span>
+		<button id="refresh">再計算</button>
+		<a class="btn" href="/api/report.md" target="_blank" rel="noopener">レポート</a>
+	</div>
+</header>
+
+<div class="wrap">
+
+	<section>
+		<h2>今月の提案</h2>
+		<div class="panel" id="proposal"><div class="empty">読み込み中…</div></div>
+	</section>
+
+	<section>
+		<h2>なぜこの配分なのか</h2>
+		<div class="panel" id="why"></div>
+	</section>
+
+	<section>
+		<h2>推移</h2>
+		<div class="charts" id="charts"></div>
+	</section>
+
+	<section>
+		<h2>今月のランキング</h2>
+		<div class="panel" id="ranking"></div>
+	</section>
+
+	<section>
+		<h2>確定履歴</h2>
+		<div class="panel" id="history"></div>
+	</section>
+
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

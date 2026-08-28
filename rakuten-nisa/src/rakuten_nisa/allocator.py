@@ -212,16 +212,32 @@ def allocate(
 
 
 def record(state: State, allocations: list[Allocation], today: date, changed: bool) -> None:
-    """確定した配分を状態に書き戻す."""
+    """確定した配分を状態に書き戻す.
+
+    乗り換え履歴に載せるのは「積立先の顔ぶれが変わった月」だけ。
+    score_weighted のように毎月わずかに金額が動く方針だと、金額差まで
+    乗り換えと数えてしまい、max_switches_per_year が空振りするため。
+    """
     new_allocation = {a.fund.code: a.amount for a in allocations}
-    if changed and new_allocation:
-        previous = ", ".join(sorted(state.current_allocation)) or None
+    previous_codes = set(state.current_allocation)
+    new_codes = set(new_allocation)
+
+    if new_codes and new_codes != previous_codes:
+        added = sorted(new_codes - previous_codes)
+        dropped = sorted(previous_codes - new_codes)
         state.switches.append(
             SwitchRecord(
                 on=today.isoformat(),
-                from_code=previous,
-                to_code=", ".join(sorted(new_allocation)),
-                reason="スコア1位の入れ替わりに追随",
+                from_code=", ".join(sorted(previous_codes)) or None,
+                to_code=", ".join(sorted(new_codes)),
+                reason="；".join(
+                    part
+                    for part in (
+                        f"追加: {', '.join(added)}" if added else "",
+                        f"除外: {', '.join(dropped)}" if dropped else "",
+                    )
+                    if part
+                ),
             )
         )
     for allocation in allocations:

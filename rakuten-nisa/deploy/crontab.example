@@ -1,7 +1,24 @@
 # 手元のマシンやサーバで動かす場合の cron 設定例。
-# 毎月1日 09:00 に実行し、ログを残す。
+#
+# 流れ:
+#   1. 毎月1日 9:00 に notify が資料を作って Slack に投げる(状態は変えない)
+#   2. 通知に載ったURLからダッシュボードを開く
+#   3. 「なぜそこなのか」を読んで、楽天証券の積立設定を変更する
+#   4. ダッシュボードの「このプランで確定する」を押す
+#
+# ダッシュボード(serve)は常駐させておく。systemd を使うなら
+# deploy/systemd/ の2ファイルのほうが扱いやすい。
 #
 #   crontab -e で以下を貼る(パスは自分の環境に合わせる)
-#
+
 # NISA_WEBHOOK_URL=https://hooks.slack.com/services/xxx/yyy/zzz
-# 0 9 1 * * cd /path/to/rakuten-nisa && /usr/bin/env PYTHONPATH=src python3 -m rakuten_nisa --config config.yaml apply --notify >> /path/to/rakuten-nisa/cron.log 2>&1
+# RN=/path/to/rakuten-nisa
+
+# 毎月1日 9:00 — 資料を作って通知する
+# 0 9 1 * * cd $RN && /usr/bin/env PYTHONPATH=src python3 -m rakuten_nisa --config config.yaml notify >> $RN/cron.log 2>&1
+
+# 未確定なら毎週月曜 9:00 に念押しする(承認忘れ防止)
+# 0 9 * * 1 cd $RN && /usr/bin/env PYTHONPATH=src python3 -m rakuten_nisa --config config.yaml notify >> $RN/cron.log 2>&1
+
+# 再起動時にダッシュボードを立ち上げ直す
+# @reboot cd $RN && /usr/bin/env PYTHONPATH=src python3 -m rakuten_nisa --config config.yaml serve >> $RN/serve.log 2>&1

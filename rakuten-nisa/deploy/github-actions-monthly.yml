@@ -34,15 +34,17 @@ jobs:
 
       - run: ./run-tests.sh
 
-      - name: プランを作って確定する
+      # 確定(apply)はしない。何に積むかを決めるのは人の判断なので、
+      # ここでは資料を作って通知するところまで。承認はダッシュボードで行う。
+      - name: 資料を作って通知する
         env:
           NISA_WEBHOOK_URL: ${{ secrets.NISA_WEBHOOK_URL }}
-        run: PYTHONPATH=src python3 -m rakuten_nisa --config config.yaml apply --notify
+        run: PYTHONPATH=src python3 -m rakuten_nisa --config config.yaml notify
 
-      - name: レポートと state をコミットする
+      - name: レポートをコミットする
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f reports state.json
+          git add -f reports
           git diff --cached --quiet || git commit -m "つみたてプラン $(date -u +%Y-%m)"
           git push

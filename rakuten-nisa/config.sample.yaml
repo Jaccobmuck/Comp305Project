@@ -54,6 +54,7 @@ report:
 notify:
   # Slack互換のIncoming Webhook。空なら通知しない。
   webhook_url: ""
+  dashboard_url: http://127.0.0.1:8765/
 
 funds:
   - code: emaxis-slim-sp500

@@ -57,6 +57,16 @@ class Config:
     state_file: Path = Path("state.json")
     report_dir: Path = Path("reports")
     webhook_url: str = ""
+    dashboard_url: str = ""
+    """通知に載せるダッシュボードのURL。押せば承認画面に飛べるようにする。"""
+
+    securities_url: str = "https://www.rakuten-sec.co.jp/"
+    bank_url: str = "https://www.rakuten-bank.co.jp/"
+    """承認画面から開く楽天のページ。深いURLは変わるので、自分のブックマークを
+    設定に書けるようにしてある。"""
+
+    host: str = "127.0.0.1"
+    port: int = 8765
 
     def validate(self) -> None:
         if not self.funds:
@@ -68,6 +78,8 @@ class Config:
             )
         if self.monthly_amount <= 0:
             raise ConfigError("budget.monthly_amount は正の数であること。")
+        if not 1 <= self.port <= 65535:
+            raise ConfigError(f"server.port が範囲外: {self.port}")
         codes = [f.get("code") for f in self.funds]
         if len(set(codes)) != len(codes):
             raise ConfigError(f"funds の code が重複している: {codes}")
@@ -89,6 +101,8 @@ def load(path: str | Path) -> Config:
     allocation = raw.get("allocation", {})
     report = raw.get("report", {})
     notify = raw.get("notify", {})
+    links = raw.get("links", {})
+    server = raw.get("server", {})
 
     policy = AllocationPolicy(
         strategy=allocation.get("strategy", "top1"),
@@ -112,6 +126,11 @@ def load(path: str | Path) -> Config:
         state_file=Path(raw.get("state_file", "state.json")),
         report_dir=Path(report.get("output_dir", "reports")),
         webhook_url=notify.get("webhook_url", ""),
+        dashboard_url=notify.get("dashboard_url", ""),
+        securities_url=links.get("securities_url", "https://www.rakuten-sec.co.jp/"),
+        bank_url=links.get("bank_url", "https://www.rakuten-bank.co.jp/"),
+        host=server.get("host", "127.0.0.1"),
+        port=int(server.get("port", 8765)),
     )
     config.validate()
     return config

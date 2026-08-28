@@ -210,3 +210,27 @@ class KeepCurrentShareTest(unittest.TestCase):
         self.assertEqual(set(shares), {"held_a", "held_b"})
         self.assertAlmostEqual(shares["held_a"], 0.75)
         self.assertAlmostEqual(sum(shares.values()), 1.0)
+
+
+class SwitchRecordTest(unittest.TestCase):
+    def test_顔ぶれが同じで金額だけ動いた月は乗り換えに数えない(self):
+        state = State(year=2026, current_allocation={"a": 60_000, "b": 40_000})
+        rows = [ranked("a", 1.0), ranked("b", 0.9)]
+        policy = AllocationPolicy(
+            strategy="score_weighted", top_n=2, monthly_budget=100_000, max_weight=0.7
+        )
+        allocations, _, changed = allocate(rows, policy, state, TODAY)
+        amounts = {a.fund.code: a.amount for a in allocations}
+        self.assertNotEqual(amounts, {"a": 60_000, "b": 40_000})  # 金額は動いている
+        record(state, allocations, TODAY, changed)
+        self.assertEqual(state.switches, [])  # が、乗り換えではない
+
+    def test_顔ぶれが変わった月だけ記録する(self):
+        state = State(year=2026, current_allocation={"a": 100_000})
+        rows = [ranked("b", 1.0), ranked("a", 0.9)]
+        policy = AllocationPolicy(strategy="top1", monthly_budget=100_000)
+        allocations, _, changed = allocate(rows, policy, state, TODAY)
+        record(state, allocations, TODAY, changed)
+        self.assertEqual(len(state.switches), 1)
+        self.assertIn("追加: b", state.switches[0].reason)
+        self.assertIn("除外: a", state.switches[0].reason)
